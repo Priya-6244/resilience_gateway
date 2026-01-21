@@ -1,0 +1,34 @@
+
+version: "3.9"
+services:
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      retries: 5
+
+  ml-service:
+    build: ./ml-service
+    healthcheck:
+      test: ["CMD","curl","-f","http://localhost:8001/health"]
+      interval: 5s
+      retries: 5
+
+  api-gateway:
+    build: ./api-gateway
+    env_file: .env.example
+    ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD","curl","-f","http://localhost:8000/health"]
+      interval: 5s
+      retries: 5
+    depends_on:
+      redis: {condition: service_healthy}
+      ml-service: {condition: service_healthy}
+
+  event-consumer:
+    build: ./event-consumer
+    env_file: .env.example
+    depends_on:
+      redis: {condition: service_healthy}
